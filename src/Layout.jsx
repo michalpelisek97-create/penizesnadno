@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { generateSchemaData } from '@/components/utils/seoHelper';
 import PerformanceMonitor from '@/components/performance/PerformanceMonitor';
+import Snowfall from '@/components/christmas/Snowfall';
 
 const setSEOMeta = (title, description, image, url) => {
   if (typeof document === 'undefined') return;
@@ -67,6 +68,7 @@ export default function Layout({ children, currentPageName = '', pageData = {}, 
   return (
     <>
       <PerformanceMonitor />
+      <Snowfall />
       <style>{`
         /* Critical CSS - inline pro rychlejší rendering */
         html { font-size: 16px; } 

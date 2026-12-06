@@ -18,7 +18,6 @@ import WheelCard from '@/components/wheel/WheelCard';
 import HeroWheel from '@/components/hero/HeroWheel';
 import { generateSchemaData } from '@/components/utils/seoHelper';
 
-import AdBanner from '@/components/ads/AdBanner';
 import RollerCoinCalculator from '@/components/calculator/RollerCoinCalculator';
 import VisitorCounter from '@/components/visitors/VisitorCounter';
 // Lazy import těžkých komponent
@@ -214,9 +213,6 @@ export default function Home() {
 
         <CategoryFilter selected={selectedCategory} onSelect={setSelectedCategory} />
 
-        {/* Reklama */}
-        <AdBanner />
-
         {/* Sekce Spočítat si výdělky */}
         {selectedCategory === 'Nákup levně' && (
           <div className="mb-12">
@@ -232,7 +228,7 @@ export default function Home() {
          {selectedCategory === 'wheel' &&
          <React.Suspense fallback={<div className="h-64 flex items-center justify-center text-white">Načítám...</div>}>
              <div data-wheel-section>
-               <WheelOfFortune />
+               <WheelOfFortune products={links} />
              </div>
            </React.Suspense>
          }
@@ -256,7 +252,7 @@ export default function Home() {
                   }
                         <LinkCard link={link} priority={index === 0} loading={index < 2 ? "eager" : "lazy"} />
                       </div>
-                      {isAirBank && <WheelCard />}
+                      {isAirBank && <WheelCard products={links} />}
                     </React.Fragment>);
 
           }) : <div className="col-span-full text-center text-slate-400">Žádné bonusy v kategorii</div>

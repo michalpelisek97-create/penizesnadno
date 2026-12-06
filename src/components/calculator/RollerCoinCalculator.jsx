@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Unlock, Calculator } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 
 // Každý blok trvá 10 minut → 6 bloků za hodinu pro všechny mince v RollerCoin
 const BLOCKS_PER_HOUR = 6;
@@ -28,7 +28,6 @@ export default function RollerCoinCalculator() {
   const [blockReward, setBlockReward] = useState('');
   const [userPower, setUserPower] = useState('');
   const [userUnit, setUserUnit] = useState('TH/s');
-  const [unlocked, setUnlocked] = useState(false);
   const [results, setResults] = useState(null);
 
   const calculate = () => {
@@ -46,11 +45,6 @@ export default function RollerCoinCalculator() {
       perMonth: perBlock * BLOCKS_PER_HOUR * 24 * 30,
       sharePercent: (share * 100).toFixed(12),
     });
-  };
-
-  const handleUnlock = () => {
-    window.open('https://www.effectivegatecpm.com/ij547nkxe?key=8b2ae4a3228e917760d4cc1d37ea46f6', '_blank');
-    setUnlocked(true);
   };
 
   const fmt = (val) => Number(val).toFixed(15);
@@ -98,7 +92,7 @@ export default function RollerCoinCalculator() {
             {COINS.map(c => (
               <button
                 key={c.id}
-                onClick={() => { setCoin(c); setResults(null); setUnlocked(false); }}
+                onClick={() => { setCoin(c); setResults(null); }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${coin.id === c.id ? 'scale-110' : 'opacity-60 hover:opacity-90'}`}
                 style={{
                   borderColor: c.color,
@@ -185,7 +179,7 @@ export default function RollerCoinCalculator() {
                   <span className="pixel-font text-slate-300" style={{ fontSize: '8px' }}>VÝSLEDKY ({coin.symbol})</span>
                   <span className="pixel-font text-blue-400" style={{ fontSize: '8px' }}>PODÍL: {results.sharePercent}%</span>
                 </div>
-                <div className={`divide-y divide-slate-800 ${!unlocked ? 'blurred' : ''}`}>
+                <div className="divide-y divide-slate-800">
                   {rows.map((row, i) => (
                     <div key={i} className="flex justify-between items-center px-4 py-3">
                       <span className="text-slate-400 text-xs">{row.label}</span>
@@ -197,20 +191,6 @@ export default function RollerCoinCalculator() {
                 </div>
               </div>
 
-              {/* Overlay + unlock button */}
-              {!unlocked && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl" style={{ background: 'rgba(13,17,23,0.7)', backdropFilter: 'blur(2px)' }}>
-                  <Lock className="w-8 h-8 text-yellow-400 mb-3" />
-                  <p className="text-white font-bold text-sm text-center mb-4 px-4">Pro zobrazení výsledků klikni na tlačítko níže</p>
-                  <button
-                    onClick={handleUnlock}
-                    className="unlock-btn flex items-center gap-2 px-6 py-3 rounded-xl text-white font-black text-sm"
-                  >
-                    <Unlock className="w-4 h-4" />
-                    🔓 ODEMKNOUT VÝSLEDKY
-                  </button>
-                </div>
-              )}
             </div>
           )}
         </div>

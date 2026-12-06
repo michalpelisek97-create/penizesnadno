@@ -1,59 +1,48 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X } from 'lucide-react';
 
-const WheelOfFortune = () => {
-  const [isUnlocked, setIsUnlocked] = useState(false);
+const PALETTE = ['#c0392b', '#27ae60', '#2c3e50', '#f1c40f', '#16a085', '#8e44ad', '#d35400', '#2980b9'];
+
+const WheelOfFortune = ({ products = [] }) => {
+  const prizes = useMemo(
+    () =>
+      products
+        .filter((p) => p && p.url)
+        .slice(0, 8)
+        .map((p, i) => ({
+          title: p.title,
+          url: p.url,
+          description: p.description,
+          color: PALETTE[i % PALETTE.length],
+        })),
+    [products]
+  );
+
   const [isSpinning, setIsSpinning] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [rotation, setRotation] = useState(0);
   const canvasRef = useRef(null);
 
-  // Base64 zakódované referral linky
-  const encodedLinks = [
-    'aHR0cHM6Ly9nLmNiLmNsaWNrL0htQXJ4aA==', // CTpool
-    'aHR0cHM6Ly93d3cuYWlyYmFuay5jei9wb3p2YW5pLXByYXRlbD9yZWZlcnJlcj01MmF3eXg=', // AirBank
-    'aHR0cHM6Ly9yb2xsZXJjb2luLmNvbS8/cj1rczVyYmR2Mg==', // RollerCoin
-    'aHR0cHM6Ly9qb2luLmhvbmV5Z2Fpbi5jb20vUEVMSVMwMDdCNQ==', // HoneyGain
-    'aHR0cHM6Ly9vbmIucmIuY3ovb25iLXdlYj9tZ209TjBGbng=' // RB
-  ];
-
-  const prizes = [
-    { text: '🪙 CTpool', symbol: '🪙', fullName: 'Bonus CTpool', color: '#2c3e50' },
-    { text: '🏦 AirBank', symbol: '🏦', fullName: 'AirBank Bonus', color: '#f1c40f' },
-    { text: '⛏️ RollerCoin', symbol: '⛏️', fullName: 'Těžba RollerCoin', color: '#00d4ff' },
-    { text: '🍯 HoneyGain', symbol: '🍯', fullName: 'HoneyGain Credit', color: '#2c3e50' },
-    { text: '💳 Raiffeisen', symbol: '💳', fullName: 'RB Odměna', color: '#f1c40f' }
-  ];
-
-  const smartlinkUrl = 'https://www.effectivegatecpm.com/whifkrp4te?key=06123d4024c40ca03236d07ac020b0c6';
-
-  // Kolo je vždy zamčené při příchodu na stránku
-
   // Kreslení kola na canvas
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || prizes.length === 0) return;
 
     const ctx = canvas.getContext('2d');
     const centerX = canvas.width / 2;
     const centerY = canvas.height / 2;
     const radius = 300;
 
-    // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Save state
     ctx.save();
     ctx.translate(centerX, centerY);
     ctx.rotate((rotation * Math.PI) / 180);
 
-    // Draw slices
     prizes.forEach((prize, index) => {
       const sliceAngle = (360 / prizes.length) * (Math.PI / 180);
-      const startAngle = (index * 360) / prizes.length * (Math.PI / 180);
+      const startAngle = ((index * 360) / prizes.length) * (Math.PI / 180);
 
-      // Draw slice
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, radius, startAngle, startAngle + sliceAngle);
@@ -64,17 +53,17 @@ const WheelOfFortune = () => {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Draw text/emoji
       ctx.save();
       ctx.rotate(startAngle + sliceAngle / 2);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 32px Arial';
-      ctx.fillText(prize.symbol, radius - 40, 12);
+      ctx.font = 'bold 26px Arial';
+      const label = prize.title.length > 14 ? prize.title.slice(0, 14) + '…' : prize.title;
+      ctx.fillText(label, radius - 30, 9);
       ctx.restore();
     });
 
-    // Draw center circle
+    // Střed kola
     ctx.beginPath();
     ctx.arc(0, 0, 80, 0, 2 * Math.PI);
     ctx.fillStyle = '#fff';
@@ -83,7 +72,6 @@ const WheelOfFortune = () => {
     ctx.lineWidth = 6;
     ctx.stroke();
 
-    // Draw SPIN text
     ctx.fillStyle = '#2c3e50';
     ctx.font = 'bold 40px Arial';
     ctx.textAlign = 'center';
@@ -91,36 +79,18 @@ const WheelOfFortune = () => {
     ctx.fillText('SPIN', 0, 0);
 
     ctx.restore();
-  }, [rotation]);
-
-  const handleUnlock = () => {
-    window.open(smartlinkUrl, '_blank');
-    setTimeout(() => {
-      setIsUnlocked(true);
-    }, 1000);
-  };
-
-  const decodeLink = (encoded, index) => {
-    // RB bonus - direct URL
-    if (index === 4) {
-      return 'https://onb.rb.cz/onb-web?mgm=N0Fnxi';
-    }
-    try {
-      return atob(encoded);
-    } catch (e) {
-      return '';
-    }
-  };
+  }, [rotation, prizes]);
 
   const handleSpin = () => {
-    if (!isUnlocked || isSpinning) return;
+    if (isSpinning || prizes.length === 0) return;
 
     setIsSpinning(true);
     const spinCount = 5 + Math.random() * 5;
     const randomPrize = Math.floor(Math.random() * prizes.length);
-    const finalRotation = spinCount * 360 + (randomPrize * 72);
+    const sliceAngle = 360 / prizes.length;
+    const targetCenter = randomPrize * sliceAngle + sliceAngle / 2;
+    const finalRotation = spinCount * 360 + (270 - targetCenter);
 
-    // Animate rotation
     let currentRotation = 0;
     const startTime = Date.now();
     const duration = 3000;
@@ -147,52 +117,39 @@ const WheelOfFortune = () => {
 
   const closeModal = () => {
     setShowModal(false);
-    setIsUnlocked(false);
   };
+
+  const winner = winnerIndex !== null ? prizes[winnerIndex] : null;
 
   return (
     <div style={styles.container}>
       <div style={styles.wheelSection}>
         <h1 style={styles.title}>🎡 Kolo Štěstí</h1>
-        <p style={styles.subtitle}>Odemkni a vyhraj skvělé bonusy!</p>
+        <p style={styles.subtitle}>Roztoč kolo a vyber si produkt z našeho webu!</p>
 
-        {/* Kolo */}
         <div style={styles.wheelContainer}>
           <div style={styles.pointer}></div>
-          <canvas
-            ref={canvasRef}
-            width={640}
-            height={640}
-            style={styles.canvas}
-          />
+          <canvas ref={canvasRef} width={640} height={640} style={styles.canvas} />
         </div>
 
-        {/* Tlačítka */}
         <div style={styles.buttonContainer}>
-          {!isUnlocked ? (
-            <button style={styles.unlockButton} onClick={handleUnlock}>
-              🔓 ODEMKNOUT KOLO
-            </button>
-          ) : (
-            <button
-              style={{
-                ...styles.spinButton,
-                opacity: isSpinning ? 0.7 : 1,
-                cursor: isSpinning ? 'not-allowed' : 'pointer'
-              }}
-              onClick={handleSpin}
-              disabled={isSpinning}
-            >
-              {isSpinning ? '⏳ TOČENÍ...' : '🎯 ROZTOČIT KOLO'}
-            </button>
-          )}
+          <button
+            style={{
+              ...styles.spinButton,
+              opacity: isSpinning || prizes.length === 0 ? 0.7 : 1,
+              cursor: isSpinning || prizes.length === 0 ? 'not-allowed' : 'pointer',
+            }}
+            onClick={handleSpin}
+            disabled={isSpinning || prizes.length === 0}
+          >
+            {prizes.length === 0 ? '⏳ NAČÍTÁM PRODUKTY…' : isSpinning ? '⏳ TOČENÍ...' : '🎯 ROZTOČIT KOLO'}
+          </button>
         </div>
       </div>
 
-      {/* Modal */}
-      {showModal && (
+      {showModal && winner && (
         <div style={styles.modalOverlay} onClick={closeModal}>
-          <div style={styles.modal} onClick={e => e.stopPropagation()}>
+          <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button style={styles.closeButton} onClick={closeModal}>
               <X size={24} />
             </button>
@@ -200,18 +157,18 @@ const WheelOfFortune = () => {
             <div style={styles.modalContent}>
               <h2 style={styles.modalTitle}>🎉 Gratulujeme!</h2>
               <p style={styles.modalText}>Vyhrál jsi:</p>
-              <div style={styles.prizeDisplay}>{prizes[winnerIndex]?.fullName}</div>
-              <p style={styles.modalDescription}>
-                Klikni na tlačítko níže a vyzvedni si svou odměnu!
-              </p>
+              <div style={styles.prizeDisplay}>{winner.title}</div>
+              {winner.description && (
+                <p style={styles.modalDescription}>{winner.description}</p>
+              )}
 
               <a
-                href={decodeLink(encodedLinks[winnerIndex], winnerIndex)}
+                href={winner.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={styles.claimButton}
               >
-                💰 VYZVEDNOUT ODMĚNU
+                💰 CHCI TENTO BONUS
               </a>
             </div>
           </div>
@@ -229,43 +186,37 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     padding: '20px',
-    fontFamily: 'Arial, sans-serif'
+    fontFamily: 'Arial, sans-serif',
   },
-
   wheelSection: {
     textAlign: 'center',
     maxWidth: '600px',
-    width: '100%'
+    width: '100%',
   },
-
   title: {
     fontSize: '84px',
     fontWeight: 'bold',
     color: '#ff0000',
     marginBottom: '10px',
-    textShadow: '0 0 20px rgba(255, 0, 0, 0.6)'
+    textShadow: '0 0 20px rgba(255, 0, 0, 0.6)',
   },
-
   subtitle: {
     fontSize: '18px',
     color: '#00d4ff',
     marginBottom: '30px',
-    textShadow: '0 0 10px rgba(0, 212, 255, 0.3)'
+    textShadow: '0 0 10px rgba(0, 212, 255, 0.3)',
   },
-
   wheelContainer: {
     position: 'relative',
     display: 'flex',
     justifyContent: 'center',
     marginBottom: '40px',
-    filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.4))'
+    filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.4))',
   },
-
   canvas: {
     filter: 'drop-shadow(0 0 20px rgba(241, 196, 15, 0.3))',
-    maxWidth: '100%'
+    maxWidth: '100%',
   },
-
   pointer: {
     position: 'absolute',
     top: '-10px',
@@ -277,31 +228,14 @@ const styles = {
     borderRight: '15px solid transparent',
     borderTop: '25px solid #f1c40f',
     filter: 'drop-shadow(0 0 10px rgba(241, 196, 15, 0.8))',
-    zIndex: 10
+    zIndex: 10,
   },
-
   buttonContainer: {
     display: 'flex',
     gap: '15px',
     justifyContent: 'center',
-    flexWrap: 'wrap'
+    flexWrap: 'wrap',
   },
-
-  unlockButton: {
-    padding: '16px 40px',
-    fontSize: '16px',
-    fontWeight: 'bold',
-    border: 'none',
-    borderRadius: '50px',
-    background: 'linear-gradient(135deg, #00d4ff, #0099cc)',
-    color: '#fff',
-    cursor: 'pointer',
-    boxShadow: '0 0 20px rgba(0, 212, 255, 0.6)',
-    transition: 'all 0.3s ease',
-    textTransform: 'uppercase',
-    letterSpacing: '1px'
-  },
-
   spinButton: {
     padding: '16px 40px',
     fontSize: '16px',
@@ -314,9 +248,8 @@ const styles = {
     boxShadow: '0 0 20px rgba(241, 196, 15, 0.6)',
     transition: 'all 0.3s ease',
     textTransform: 'uppercase',
-    letterSpacing: '1px'
+    letterSpacing: '1px',
   },
-
   modalOverlay: {
     position: 'fixed',
     top: 0,
@@ -328,9 +261,8 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,
-    padding: '20px'
+    padding: '20px',
   },
-
   modal: {
     background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
     borderRadius: '20px',
@@ -339,9 +271,8 @@ const styles = {
     width: '100%',
     position: 'relative',
     border: '2px solid #f1c40f',
-    boxShadow: '0 0 40px rgba(241, 196, 15, 0.4), 0 0 80px rgba(0, 212, 255, 0.2)'
+    boxShadow: '0 0 40px rgba(241, 196, 15, 0.4), 0 0 80px rgba(0, 212, 255, 0.2)',
   },
-
   closeButton: {
     position: 'absolute',
     top: '15px',
@@ -353,45 +284,39 @@ const styles = {
     padding: '5px',
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
   },
-
   modalContent: {
-    textAlign: 'center'
+    textAlign: 'center',
   },
-
   modalTitle: {
     fontSize: '32px',
     color: '#f1c40f',
     marginBottom: '15px',
-    textShadow: '0 0 10px rgba(241, 196, 15, 0.5)'
+    textShadow: '0 0 10px rgba(241, 196, 15, 0.5)',
   },
-
   modalText: {
     fontSize: '18px',
     color: '#00d4ff',
-    marginBottom: '20px'
+    marginBottom: '20px',
   },
-
   prizeDisplay: {
-    fontSize: '28px',
+    fontSize: '26px',
     fontWeight: 'bold',
     color: '#f1c40f',
     background: 'rgba(241, 196, 15, 0.1)',
     padding: '20px',
     borderRadius: '10px',
     border: '2px solid #f1c40f',
-    marginBottom: '25px',
-    textShadow: '0 0 10px rgba(241, 196, 15, 0.6)'
+    marginBottom: '20px',
+    textShadow: '0 0 10px rgba(241, 196, 15, 0.6)',
   },
-
   modalDescription: {
     fontSize: '14px',
     color: '#cbd5e1',
     marginBottom: '25px',
-    lineHeight: '1.6'
+    lineHeight: '1.6',
   },
-
   claimButton: {
     display: 'inline-block',
     padding: '14px 35px',
@@ -406,8 +331,8 @@ const styles = {
     boxShadow: '0 0 20px rgba(241, 196, 15, 0.6)',
     transition: 'all 0.3s ease',
     textTransform: 'uppercase',
-    letterSpacing: '1px'
-  }
+    letterSpacing: '1px',
+  },
 };
 
 export default WheelOfFortune;
